@@ -2,7 +2,7 @@
 
 Encrypt and decrypt [SOPS](https://github.com/getsops/sops) files and [age](https://age-encryption.org) text in your browser. Nothing is sent, nothing is stored.
 
-**Open it: https://tomgrv.github.io/dekrypt/**
+**Open it: https://perspikapps.github.io/deKrypt/**
 
 With real secrets, load the page, go offline, then enter your key.
 
@@ -39,4 +39,4 @@ Any file with `.enc` in its name in `test/fixtures` is decrypted with `test/fixt
 
 ## Branding
 
-The logo, colors and fonts come from [perspikapps.github.io](https://github.com/perspikapps/perspikapps.github.io). They are not covered by the MIT license of the code: the Perspikapps logo and the Octarine font keep their own terms. Manrope is under the SIL Open Font License.
+The logo, colors and fonts come from [perspikapps.github.io](https://github.com/perspikapps/perspikapps.github.io). They are not covered by the MIT license of the code: the Perspikapps and Alaudida logos and the Octarine font keep their own terms. Manrope is under the SIL Open Font License.

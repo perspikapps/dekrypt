@@ -12,6 +12,7 @@ import {
   type Format,
   type Mode,
 } from './crypto';
+import { REPOSITORY, SiteFooter } from './SiteFooter';
 import logoMark from './assets/logo-mark.svg';
 
 const IDLE_MS = 5 * 60_000;
@@ -89,14 +90,8 @@ export function App() {
           <Session key={session} onActivity={() => setStatus('')} />
         </main>
         <HowLocal />
-        <footer className="hint mt-8">
-          A{' '}
-          <a href="https://perspikapps.fr" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">
-            Perspikapps
-          </a>{' '}
-          tool
-        </footer>
       </div>
+      <SiteFooter />
     </>
   );
 }
@@ -546,7 +541,13 @@ function HowLocal() {
           <li>It has no account, no cookies, no analytics, and writes nothing to browser storage.</li>
           <li>Wipe all, leaving the page, or 5 minutes without activity clears every field.</li>
         </ul>
-        <p>It cannot protect you from a compromised device or from browser extensions that can read pages. You also trust whoever publishes this page, so for the most sensitive keys, build it from source and run it yourself.</p>
+        <p>
+          It cannot protect you from a compromised device or from browser extensions that can read pages. You also trust whoever publishes this page, so for the most sensitive keys,{' '}
+          <a href={REPOSITORY} target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">
+            build it from source
+          </a>{' '}
+          and run it yourself.
+        </p>
       </div>
     </details>
   );
