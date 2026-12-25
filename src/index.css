@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+
+@layer base {
+  body {
+    @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-teal-700 dark:outline-teal-400;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-stone-400 bg-white px-3 py-2 dark:border-stone-600 dark:bg-stone-900;
+  }
+  .code {
+    @apply font-mono text-[13px] leading-relaxed;
+  }
+  .btn {
+    @apply min-h-11 cursor-pointer rounded-md border border-stone-400 bg-white px-4 text-sm font-medium hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-600 dark:bg-stone-900 dark:hover:bg-stone-800;
+  }
+  .btn-primary {
+    @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800 dark:border-teal-700 dark:bg-teal-700 dark:hover:bg-teal-600;
+  }
+  .hint {
+    @apply text-sm text-stone-600 dark:text-stone-400;
+  }
+  /* A textarea rather than a password input: it takes several lines, and browsers do not offer to save it. */
+  .masked {
+    -webkit-text-security: disc;
+  }
+  @supports not (-webkit-text-security: disc) {
+    .masked:not(:placeholder-shown) {
+      color: transparent;
+      caret-color: currentColor;
+    }
+  }
+}
