@@ -1,7 +1,7 @@
 import alaudidaBird from './assets/alaudida-bird-mark.png';
 import logoMark from './assets/logo-mark.svg';
 
-export const REPOSITORY = 'https://github.com/perspikapps/deKrypt';
+export const REPOSITORY = 'https://github.com/perspikapps/dekrypt';
 const SITE = 'https://perspikapps.fr';
 
 const COLUMNS = [
