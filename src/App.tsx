@@ -12,6 +12,7 @@ import {
   type Format,
   type Mode,
 } from './crypto';
+import logoMark from './assets/logo-mark.svg';
 
 const IDLE_MS = 5 * 60_000;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
@@ -62,25 +63,41 @@ export function App() {
   }, [wipe]);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16">
-      <header className="sticky top-0 z-10 -mx-4 flex items-center justify-between gap-4 border-b border-stone-300 bg-stone-50 px-4 py-3 dark:border-stone-700 dark:bg-stone-950">
-        <h1 className="text-xl font-semibold tracking-tight">deKrypt</h1>
-        <div className="flex items-center gap-3">
-          <IdleTimer key={session} onIdle={() => wipe('Everything was wiped after 5 minutes without activity.')} />
-          <button type="button" className="btn" onClick={() => wipe('Everything was wiped.')}>
-            Wipe all
-          </button>
+    <>
+      <header className="sticky top-0 z-10 border-b border-line bg-card">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
+          <h1 className="flex items-center gap-2 text-2xl">
+            <img src={logoMark} alt="" className="h-8" />
+            <span>
+              de<span className="text-accent">Krypt</span>
+            </span>
+          </h1>
+          <div className="flex items-center gap-3">
+            <IdleTimer key={session} onIdle={() => wipe('Everything was wiped after 5 minutes without activity.')} />
+            <button type="button" className="btn" onClick={() => wipe('Everything was wiped.')}>
+              Wipe all
+            </button>
+          </div>
         </div>
       </header>
-      <p className="mt-6 max-w-prose">Encrypt and decrypt SOPS and age secrets in this tab. Nothing is sent, nothing is stored.</p>
-      <p role="status" className="hint mt-1 min-h-5">
-        {status}
-      </p>
-      <main>
-        <Session key={session} onActivity={() => setStatus('')} />
-      </main>
-      <HowLocal />
-    </div>
+      <div className="mx-auto max-w-3xl px-4 pb-16">
+        <p className="mt-6 max-w-prose">Encrypt and decrypt SOPS and age secrets in this tab. Nothing is sent, nothing is stored.</p>
+        <p role="status" className="hint mt-1 min-h-5">
+          {status}
+        </p>
+        <main>
+          <Session key={session} onActivity={() => setStatus('')} />
+        </main>
+        <HowLocal />
+        <footer className="hint mt-8">
+          A{' '}
+          <a href="https://perspikapps.fr" target="_blank" rel="noopener noreferrer" className="font-semibold text-accent underline">
+            Perspikapps
+          </a>{' '}
+          tool
+        </footer>
+      </div>
+    </>
   );
 }
 
@@ -118,7 +135,8 @@ function IdleTimer({ onIdle }: { onIdle: () => void }) {
   const seconds = Math.ceil(left / 1000);
   return (
     <span className="hint tabular-nums" title="Everything is wiped when this reaches zero. Any activity restarts it.">
-      Auto-wipe {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
+      <span className="max-sm:sr-only">Auto-wipe </span>
+      {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, '0')}
     </span>
   );
 }
@@ -192,12 +210,12 @@ function Session({ onActivity }: { onActivity: () => void }) {
 
   return (
     <div className="mt-4 space-y-8">
-      <fieldset className="grid grid-cols-2 rounded-lg border border-stone-400 p-1 dark:border-stone-600">
+      <fieldset className="grid grid-cols-2 rounded-lg border border-control bg-card p-1">
         <legend className="sr-only">What do you want to do?</legend>
         {(['decrypt', 'encrypt'] as const).map((m) => (
           <label
             key={m}
-            className="flex min-h-11 cursor-pointer items-center justify-center rounded-md font-medium capitalize has-checked:bg-teal-700 has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-teal-700"
+            className="flex min-h-11 cursor-pointer items-center justify-center rounded-md font-semibold capitalize has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
           >
             <input
               type="radio"
@@ -217,7 +235,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
 
       <section>
         <Row>
-          <label htmlFor="input" className="font-medium">
+          <label htmlFor="input" className="font-semibold">
             {mode === 'decrypt' ? 'Encrypted file' : 'Text or file to encrypt'}
           </label>
           <FileButton label="Load file" describe="Load the file to process" onFile={loadInput} />
@@ -242,7 +260,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
           }}
         />
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <label htmlFor="format" className="text-sm font-medium">
+          <label htmlFor="format" className="text-sm font-semibold">
             Format
           </label>
           <select
@@ -267,7 +285,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
       {mode === 'decrypt' ? (
         <section>
           <Row>
-            <label htmlFor="keys" className="font-medium">
+            <label htmlFor="keys" className="font-semibold">
               age private key
             </label>
             <div className="flex gap-2">
@@ -307,7 +325,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
         <>
           <section>
             <Row>
-              <label htmlFor="recipients" className="font-medium">
+              <label htmlFor="recipients" className="font-semibold">
                 Recipients (age public keys)
               </label>
               <button
@@ -334,7 +352,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
                 setRecipients(e.target.value);
               }}
             />
-            <p id="recipients-hint" className={recipientError ? 'mt-1 text-sm text-red-700 dark:text-red-400' : 'hint mt-1'}>
+            <p id="recipients-hint" className={recipientError ? 'mt-1 text-sm text-danger' : 'hint mt-1'}>
               {recipientError || 'One key per line. Each of them will be able to decrypt the file.'}
             </p>
             {pair && (
@@ -349,7 +367,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
           </section>
           {regexUsed && (
             <section>
-              <label htmlFor="regex" className="mb-2 block font-medium">
+              <label htmlFor="regex" className="mb-2 block font-semibold">
                 encrypted_regex <span className="hint font-normal">(optional)</span>
               </label>
               <input
@@ -366,7 +384,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
                   setRegex(e.target.value);
                 }}
               />
-              <p id="regex-hint" className={regexError ? 'mt-1 text-sm text-red-700 dark:text-red-400' : 'hint mt-1'}>
+              <p id="regex-hint" className={regexError ? 'mt-1 text-sm text-danger' : 'hint mt-1'}>
                 {regexError ||
                   (regex
                     ? 'Only values under matching keys are encrypted. All other values and comments stay readable.'
@@ -382,7 +400,7 @@ function Session({ onActivity }: { onActivity: () => void }) {
           {busy ? 'Working…' : mode}
         </button>
         {error && (
-          <p role="alert" className="mt-4 rounded-md border border-red-700 px-3 py-2 text-red-800 dark:border-red-400 dark:text-red-300">
+          <p role="alert" className="mt-4 rounded-md border border-danger px-3 py-2 text-danger">
             {error}
           </p>
         )}
@@ -409,7 +427,7 @@ function Output({ bytes, mode, format }: { bytes: Uint8Array; mode: Mode; format
   return (
     <div className="mt-6">
       <Row>
-        <h2 className="font-medium">{secret ? 'Decrypted content' : 'Encrypted file'}</h2>
+        <h2>{secret ? 'Decrypted content' : 'Encrypted file'}</h2>
         <div className="flex flex-wrap gap-2">
           {secret && text !== undefined && (
             <button type="button" className="btn" aria-pressed={shown} onClick={() => setShown(!shown)}>
@@ -434,23 +452,23 @@ function Output({ bytes, mode, format }: { bytes: Uint8Array; mode: Mode; format
 function KeyPair({ pair, onUse }: { pair: { identity: string; recipient: string }; onUse: () => void }) {
   const [shown, setShown] = useState(false);
   return (
-    <div className="mt-4 rounded-md border border-stone-400 p-4 dark:border-stone-600">
+    <div className="mt-4 rounded-md border border-control p-4">
       <Row>
-        <h2 className="font-medium">New key pair</h2>
+        <h2>New key pair</h2>
         <button type="button" className="btn" onClick={onUse}>
           Add as recipient
         </button>
       </Row>
       <dl className="space-y-3 text-sm">
         <div>
-          <dt className="font-medium">Public key</dt>
+          <dt className="font-semibold">Public key</dt>
           <dd className="flex items-center justify-between gap-3">
             <span className="code break-all">{pair.recipient}</span>
             <CopyButton text={pair.recipient} describe="Copy public key" />
           </dd>
         </div>
         <div>
-          <dt className="font-medium">Private key</dt>
+          <dt className="font-semibold">Private key</dt>
           <dd className="flex items-center justify-between gap-3">
             <span className="code break-all">{shown ? pair.identity : 'AGE-SECRET-KEY-1••••••••••••'}</span>
             <span className="flex gap-2">
@@ -518,8 +536,8 @@ function Row({ children }: { children: ReactNode }) {
 
 function HowLocal() {
   return (
-    <details className="mt-12 border-t border-stone-300 pt-4 dark:border-stone-700">
-      <summary className="min-h-11 cursor-pointer font-medium">How this stays local</summary>
+    <details className="mt-12 border-t border-line pt-4">
+      <summary className="min-h-11 cursor-pointer font-semibold">How this stays local</summary>
       <div className="max-w-prose space-y-3">
         <p>Be certain with real secrets: load this page, go offline (airplane mode works), then enter your key. Everything still works. Wipe or close the tab before you reconnect.</p>
         <ul className="list-disc space-y-1 pl-5">

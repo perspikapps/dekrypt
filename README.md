@@ -36,3 +36,7 @@ npm run preview
 `npm test` runs the unit tests. When `sops` is on the `PATH`, it also encrypts with each tool and decrypts with the other, on fixed files and on generated YAML. `SOPS_FUZZ=1000 npm test` generates more.
 
 Any file with `.enc` in its name in `test/fixtures` is decrypted with `test/fixtures/keys.txt`, and must contain the text `fixture-secret`. The keys there are public, so never use them for anything else.
+
+## Branding
+
+The logo, colors and fonts come from [perspikapps.github.io](https://github.com/perspikapps/perspikapps.github.io). They are not covered by the MIT license of the code: the Perspikapps logo and the Octarine font keep their own terms. Manrope is under the SIL Open Font License.
