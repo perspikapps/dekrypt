@@ -38,6 +38,11 @@ jobs:
         env:
           REQUIRE_SOPS: 1
           SOPS_FUZZ: 300
+      # A missing count only hides the number, so it never blocks publishing.
+      - name: Count the GitHub stars
+        run: if stars=$(gh api "repos/$GITHUB_REPOSITORY" --jq .stargazers_count); then echo "VITE_GITHUB_STARS=$stars" >> "$GITHUB_ENV"; fi
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         if: github.ref == 'refs/heads/main'

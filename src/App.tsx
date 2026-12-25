@@ -12,6 +12,7 @@ import {
   type Format,
   type Mode,
 } from './crypto';
+import { GitHubLink } from './GitHubLink';
 import { REPOSITORY, SiteFooter } from './SiteFooter';
 import logoMark from './assets/logo-mark.svg';
 
@@ -66,18 +67,19 @@ export function App() {
   return (
     <>
       <header className="sticky top-0 z-10 border-b border-line bg-card">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-4 px-4 py-3">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
           <h1 className="flex items-center gap-2 text-2xl">
-            <img src={logoMark} alt="" className="h-8" />
+            <img src={logoMark} alt="" className="h-8 max-[359px]:hidden" />
             <span>
               de<span className="text-accent">Krypt</span>
             </span>
           </h1>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             <IdleTimer key={session} onIdle={() => wipe('Everything was wiped after 5 minutes without activity.')} />
             <button type="button" className="btn" onClick={() => wipe('Everything was wiped.')}>
               Wipe all
             </button>
+            <GitHubLink />
           </div>
         </div>
       </header>

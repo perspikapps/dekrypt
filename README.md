@@ -2,7 +2,7 @@
 
 Encrypt and decrypt [SOPS](https://github.com/getsops/sops) files and [age](https://age-encryption.org) text in your browser. Nothing is sent, nothing is stored.
 
-**Open it: https://perspikapps.github.io/deKrypt/**
+**Open it: https://perspikapps.github.io/dekrypt/**
 
 With real secrets, load the page, go offline, then enter your key.
 
