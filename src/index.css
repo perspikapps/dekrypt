@@ -1,29 +1,103 @@
 @import 'tailwindcss';
 
+/*
+ * Perspikapps brand, from perspikapps/perspikapps.github.io (src/styles.css).
+ * Only one Latin file per font: a browser fetches other alphabets on demand, which would be a request
+ * triggered by the content of a secret. Other alphabets fall back to system fonts.
+ */
+@font-face {
+  font-family: 'Octarine';
+  src: url('./assets/Octarine-Bold.ttf') format('truetype');
+  font-weight: 700;
+}
+@font-face {
+  font-family: 'Manrope';
+  src: url('@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2') format('woff2');
+  font-weight: 200 800;
+}
+
+@theme inline {
+  --font-display: 'Octarine', 'Manrope', sans-serif;
+  --font-sans: 'Manrope', -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'SFMono-Regular', ui-monospace, 'Menlo', 'Consolas', monospace;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --color-page: var(--page);
+  --color-card: var(--card);
+  --color-body: var(--body);
+  --color-heading: var(--heading);
+  --color-accent: var(--accent);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-control: var(--control);
+  --color-hover: var(--hover);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-danger: var(--danger);
+}
+
+/* The brand's muted text and input borders are one step darker here, to reach accessible contrast. */
+:root {
+  --page: #f8f9fa;
+  --card: #ffffff;
+  --body: #3d3d3d;
+  --heading: #1f4e79;
+  --accent: #2e75b6;
+  --muted: #595959;
+  --line: #d9d9d9;
+  --control: #7a7a7a;
+  --hover: #e9f2fb;
+  --primary: #1f4e79;
+  --primary-hover: #193f61;
+  --danger: #c9432f;
+}
+
+/* The brand has no dark theme: this one is built from its navy and blue ramps. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0e2033;
+    --card: #142f49;
+    --body: #f2f2f2;
+    --heading: #ffffff;
+    --accent: #61a4db;
+    --muted: #9bb9d1;
+    --line: #193f61;
+    --control: #5f8bb0;
+    --hover: #193f61;
+    --primary: #2e75b6;
+    --primary-hover: #275f92;
+    --danger: #f2a598;
+  }
+}
+
 @layer base {
   body {
-    @apply bg-stone-50 text-stone-900 antialiased dark:bg-stone-950 dark:text-stone-100;
+    @apply bg-page font-sans text-body antialiased;
+  }
+  h1,
+  h2 {
+    @apply font-display font-bold tracking-tight text-heading;
   }
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-teal-700 dark:outline-teal-400;
+    @apply outline-2 outline-offset-2 outline-accent;
   }
 }
 
 @layer components {
   .field {
-    @apply w-full rounded-md border border-stone-400 bg-white px-3 py-2 dark:border-stone-600 dark:bg-stone-900;
+    @apply w-full rounded-md border border-control bg-card px-3 py-2;
   }
   .code {
     @apply font-mono text-[13px] leading-relaxed;
   }
   .btn {
-    @apply min-h-11 cursor-pointer rounded-md border border-stone-400 bg-white px-4 text-sm font-medium hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-stone-600 dark:bg-stone-900 dark:hover:bg-stone-800;
+    @apply min-h-11 cursor-pointer whitespace-nowrap rounded-md border border-control bg-card px-4 text-sm font-semibold hover:bg-hover disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary {
-    @apply border-teal-700 bg-teal-700 text-white hover:bg-teal-800 dark:border-teal-700 dark:bg-teal-700 dark:hover:bg-teal-600;
+    @apply border-primary bg-primary text-white hover:bg-primary-hover;
   }
   .hint {
-    @apply text-sm text-stone-600 dark:text-stone-400;
+    @apply text-sm text-muted;
   }
   /* A textarea rather than a password input: it takes several lines, and browsers do not offer to save it. */
   .masked {
