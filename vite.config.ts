@@ -1,5 +1,4 @@
 import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vitest/config';
 
 const CSP = [
@@ -16,7 +15,6 @@ const CSP = [
 export default defineConfig({
   base: './',
   plugins: [
-    react(),
     tailwindcss(),
     {
       // Build only: the dev server needs a socket for hot reload.
