@@ -10,8 +10,314 @@
     <title>deKrypt</title>
   </head>
   <body>
-    <div id="root"></div>
+    <!-- A new tab for every link: leaving this page wipes it. -->
+    <div x-data="app" x-cloak>
+      <header class="sticky top-0 z-10 border-b border-line bg-card">
+        <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
+          <h1 class="flex items-center gap-2 text-2xl">
+            <img src="/src/assets/logo-mark.svg" alt="" class="h-8 max-[359px]:hidden" />
+            <span>de<span class="text-accent">Krypt</span></span>
+          </h1>
+          <div class="flex items-center gap-2 sm:gap-3">
+            <span class="hint tabular-nums" title="Everything is wiped when this reaches zero. Any activity restarts it."
+              ><span class="max-sm:sr-only">Auto-wipe </span><span x-text="countdown"></span
+            ></span>
+            <button type="button" class="btn" @click="wipe('Everything was wiped.')">Wipe all</button>
+            <a
+              href="https://github.com/perspikapps/dekrypt"
+              target="_blank" rel="noopener noreferrer"
+              :aria-label="'Source code on GitHub' + (stars ? ', stars: ' + stars : '')"
+              title="Source code on GitHub"
+              class="flex min-h-11 items-center gap-x-2 text-sm font-semibold max-sm:flex-col max-sm:justify-center max-sm:text-xs text-heading hover:text-accent"
+            >
+              <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0 fill-current" aria-hidden="true">
+                <path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943" />
+              </svg>
+              <template x-if="stars">
+                <span class="flex items-center gap-1">
+                  <svg viewBox="0 0 16 16" class="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" aria-hidden="true">
+                    <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
+                  </svg>
+                  <span x-text="stars"></span>
+                </span>
+              </template>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <div class="mx-auto max-w-3xl px-4 pb-16">
+        <p class="mt-6 max-w-prose">Encrypt and decrypt SOPS and age secrets in this tab. Nothing is sent, nothing is stored.</p>
+        <p role="status" class="hint mt-1 min-h-5" x-text="status"></p>
+        <main @changed="status = ''">
+          <!-- One session at a time. A new id replaces the whole element, and every secret with it. -->
+          <template x-for="id in [sessionId]" :key="id">
+            <div x-data="session" class="mt-4 space-y-8">
+              <fieldset class="grid grid-cols-2 rounded-lg border border-control bg-card p-1">
+                <legend class="sr-only">What do you want to do?</legend>
+                <template x-for="m in ['decrypt', 'encrypt']" :key="m">
+                  <label
+                    class="flex min-h-11 cursor-pointer items-center justify-center rounded-md font-semibold capitalize has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                  >
+                    <input type="radio" name="mode" class="sr-only" :value="m" x-model="mode" @change="modeChanged()" />
+                    <span x-text="m"></span>
+                  </label>
+                </template>
+              </fieldset>
+
+              <section>
+                <div class="row">
+                  <label for="input" class="font-semibold" x-text="mode === 'decrypt' ? 'Encrypted file' : 'Text or file to encrypt'"></label>
+                  <button type="button" class="btn" @click="pick('inputPicker')">Load file</button>
+                  <input x-ref="inputPicker" type="file" hidden aria-label="Load the file to process" @change="inputPicked($event)" />
+                </div>
+                <textarea
+                  id="input"
+                  rows="10"
+                  class="field code block resize-y"
+                  autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
+                  :placeholder="inputPlaceholder"
+                  x-model="text"
+                  @input="textChanged()"
+                  @drop="inputDropped($event)"
+                ></textarea>
+                <div class="mt-2 flex flex-wrap items-center gap-3">
+                  <label for="format" class="text-sm font-semibold">Format</label>
+                  <select id="format" class="field min-h-11 !w-auto text-sm" x-model="override" @change="changed()">
+                    <option value="auto" x-text="detectLabel"></option>
+                    <template x-for="(f, id) in formats" :key="id">
+                      <option :value="id" x-text="f.label"></option>
+                    </template>
+                  </select>
+                </div>
+              </section>
+
+              <template x-if="mode === 'decrypt'">
+                <section>
+                  <div class="row">
+                    <label for="keys" class="font-semibold">age private key</label>
+                    <div class="flex gap-2">
+                      <button type="button" class="btn" :aria-pressed="showKeys" @click="showKeys = !showKeys" x-text="showKeys ? 'Hide' : 'Show'"></button>
+                      <button type="button" class="btn" @click="pick('keysPicker')">Load keys.txt</button>
+                      <input x-ref="keysPicker" type="file" hidden aria-label="Load a keys.txt file" @change="keysPicked($event)" />
+                    </div>
+                  </div>
+                  <textarea
+                    id="keys"
+                    rows="3"
+                    class="field code block resize-y"
+                    :class="{ masked: !showKeys }"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
+                    placeholder="AGE-SECRET-KEY-1..."
+                    aria-describedby="keys-hint"
+                    x-model="keys"
+                    @input="changed()"
+                  ></textarea>
+                  <p id="keys-hint" class="hint mt-1">One key per line. Lines that start with # are ignored.</p>
+                </section>
+              </template>
+
+              <template x-if="mode === 'encrypt'">
+                <section>
+                  <div class="row">
+                    <label for="recipients" class="font-semibold">Recipients (age public keys)</label>
+                    <button type="button" class="btn" @click="generate()">Generate key pair</button>
+                  </div>
+                  <textarea
+                    id="recipients"
+                    rows="3"
+                    class="field code block resize-y"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
+                    placeholder="age1..."
+                    aria-describedby="recipients-hint"
+                    :aria-invalid="recipientError !== ''"
+                    x-model="recipients"
+                    @input="changed()"
+                  ></textarea>
+                  <p
+                    id="recipients-hint"
+                    class="mt-1 text-sm"
+                    :class="recipientError ? 'text-danger' : 'text-muted'"
+                    x-text="recipientError || 'One key per line. Each of them will be able to decrypt the file.'"
+                  ></p>
+                  <template x-if="pair">
+                    <div x-data="{ shown: false }" class="mt-4 rounded-md border border-control p-4">
+                      <div class="row">
+                        <h2>New key pair</h2>
+                        <button type="button" class="btn" @click="addRecipient(pair.recipient)">Add as recipient</button>
+                      </div>
+                      <dl class="space-y-3 text-sm">
+                        <div>
+                          <dt class="font-semibold">Public key</dt>
+                          <dd class="flex items-center justify-between gap-3">
+                            <span class="code break-all" x-text="pair.recipient"></span>
+                            <button
+                              type="button"
+                              class="btn"
+                              x-data="copyButton"
+                              :aria-label="state === 'Copy' ? 'Copy public key' : null"
+                              @click="copy(pair.recipient)"
+                              @blur="state = 'Copy'"
+                              x-text="state"
+                            ></button>
+                          </dd>
+                        </div>
+                        <div>
+                          <dt class="font-semibold">Private key</dt>
+                          <dd class="flex items-center justify-between gap-3">
+                            <span class="code break-all" x-text="shown ? pair.identity : 'AGE-SECRET-KEY-1••••••••••••'"></span>
+                            <span class="flex gap-2">
+                              <button
+                                type="button"
+                                class="btn"
+                                :aria-pressed="shown"
+                                :aria-label="shown ? 'Hide private key' : 'Reveal private key'"
+                                @click="shown = !shown"
+                                x-text="shown ? 'Hide' : 'Reveal'"
+                              ></button>
+                              <button
+                                type="button"
+                                class="btn"
+                                x-data="copyButton"
+                                :aria-label="state === 'Copy' ? 'Copy private key' : null"
+                                @click="copy(pair.identity)"
+                                @blur="state = 'Copy'"
+                                x-text="state"
+                              ></button>
+                            </span>
+                          </dd>
+                        </div>
+                      </dl>
+                      <p class="mt-3 text-sm">Save the private key now. This page forgets it, and without it the file cannot be decrypted.</p>
+                    </div>
+                  </template>
+                </section>
+              </template>
+
+              <template x-if="mode === 'encrypt' && regexUsed">
+                <section>
+                  <label for="regex" class="mb-2 block font-semibold">encrypted_regex <span class="hint font-normal">(optional)</span></label>
+                  <input
+                    id="regex"
+                    type="text"
+                    class="field code min-h-11"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
+                    placeholder="^(data|stringData)$"
+                    aria-describedby="regex-hint"
+                    :aria-invalid="regexError !== ''"
+                    x-model="regex"
+                    @input="changed()"
+                  />
+                  <p id="regex-hint" class="mt-1 text-sm" :class="regexError ? 'text-danger' : 'text-muted'" x-text="regexError || regexHint"></p>
+                </section>
+              </template>
+
+              <section aria-live="polite">
+                <button
+                  type="button"
+                  class="btn btn-primary w-full capitalize sm:w-auto sm:px-10"
+                  :disabled="busy"
+                  @click="submit()"
+                  x-text="busy ? 'Working…' : mode"
+                ></button>
+                <template x-if="error">
+                  <p role="alert" class="mt-4 rounded-md border border-danger px-3 py-2 text-danger" x-text="error"></p>
+                </template>
+                <template x-if="output">
+                  <div class="mt-6">
+                    <div class="row">
+                      <h2 x-text="mode === 'decrypt' ? 'Decrypted content' : 'Encrypted file'"></h2>
+                      <div class="flex flex-wrap gap-2">
+                        <template x-if="mode === 'decrypt' && output.text !== null">
+                          <button type="button" class="btn" :aria-pressed="revealed" @click="revealed = !revealed" x-text="revealed ? 'Hide' : 'Reveal'"></button>
+                        </template>
+                        <template x-if="output.text !== null">
+                          <button type="button" class="btn" x-data="copyButton" @click="copy(output.text)" @blur="state = 'Copy'" x-text="state"></button>
+                        </template>
+                        <button type="button" class="btn" @click="download()">Download</button>
+                      </div>
+                    </div>
+                    <pre
+                      tabindex="0"
+                      :aria-label="mode === 'decrypt' ? 'Decrypted content' : 'Encrypted file'"
+                      class="field code max-h-[32rem] overflow-auto"
+                      x-text="preview"
+                    ></pre>
+                    <template x-if="mode === 'decrypt'">
+                      <p class="hint mt-1">The integrity check passed. The clipboard and downloaded files are outside this page's control: clear them yourself.</p>
+                    </template>
+                  </div>
+                </template>
+              </section>
+            </div>
+          </template>
+        </main>
+
+        <details class="mt-12 border-t border-line pt-4">
+          <summary class="min-h-11 cursor-pointer font-semibold">How this stays local</summary>
+          <div class="max-w-prose space-y-3">
+            <p>
+              Be certain with real secrets: load this page, go offline (airplane mode works), then enter your key. Everything still works. Wipe or close the tab
+              before you reconnect.
+            </p>
+            <ul class="list-disc space-y-1 pl-5">
+              <li>Encryption runs in this tab, with the official age library and your browser's own cryptography.</li>
+              <li>The page's security policy blocks all connections to servers once it has loaded.</li>
+              <li>It has no account, no cookies, no analytics, and writes nothing to browser storage.</li>
+              <li>Wipe all, leaving the page, or 5 minutes without activity clears every field.</li>
+            </ul>
+            <p>
+              It cannot protect you from a compromised device or from browser extensions that can read pages. You also trust whoever publishes this page, so for the
+              most sensitive keys,
+              <a href="https://github.com/perspikapps/dekrypt" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent underline">build it from source</a>
+              and run it yourself.
+            </p>
+          </div>
+        </details>
+      </div>
+
+      <!-- The footer of perspikapps.fr, without its unfinished links and the icons it loads from another server. -->
+      <footer class="bg-[#142f49] text-sm text-white/85 [&_:focus-visible]:outline-white">
+        <div class="mx-auto max-w-3xl px-4 pt-12 pb-8">
+          <div class="grid gap-10 sm:grid-cols-[1.4fr_1fr_1fr]">
+            <div>
+              <img src="/src/assets/logo-mark.svg" alt="Perspikapps" class="mb-3 h-10" />
+              <p class="max-w-[280px] text-white/70">Pragmatic solutions for platforms and the teams that ship them.</p>
+            </div>
+            <nav aria-label="deKrypt">
+              <p class="mb-3 text-xs font-semibold tracking-[0.08em] text-white/70 uppercase">deKrypt</p>
+              <ul class="space-y-2.5">
+                <li><a href="https://github.com/perspikapps/dekrypt" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Source code on GitHub</a></li>
+                <li><a href="https://github.com/perspikapps/dekrypt/issues" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Report a problem</a></li>
+              </ul>
+            </nav>
+            <nav aria-label="Perspikapps">
+              <p class="mb-3 text-xs font-semibold tracking-[0.08em] text-white/70 uppercase">Perspikapps</p>
+              <ul class="space-y-2.5">
+                <li><a href="https://perspikapps.fr/#platforms" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Platforms</a></li>
+                <li><a href="https://perspikapps.fr/#open-source" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Open Source</a></li>
+                <li><a href="https://perspikapps.fr/#about" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">About</a></li>
+                <li><a href="https://perspikapps.fr/#contact" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Contact</a></li>
+              </ul>
+            </nav>
+          </div>
+          <div class="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 border-t border-white/15 pt-5 text-xs text-white/70">
+            <a href="https://alaudida.fr" target="_blank" rel="noopener noreferrer" class="flex items-center gap-3 hover:text-white">
+              <span class="flex h-9 w-9 items-center justify-center rounded-l-md border-r-[3px] border-white/85 bg-[#0e2033]">
+                <img src="/src/assets/alaudida-bird-mark.png" alt="" class="h-[18px]" />
+              </span>
+              an Alaudida project
+            </a>
+            <div class="flex flex-wrap gap-x-5 gap-y-2">
+              <a href="https://perspikapps.fr/mentions-legales" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Mentions légales</a>
+              <a href="https://perspikapps.fr/politique-de-confidentialite" target="_blank" rel="noopener noreferrer" class="hover:text-white hover:underline">Confidentialité</a>
+              <span>© <span x-text="year"></span> Perspikapps</span>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
     <noscript>deKrypt runs entirely in your browser and needs JavaScript.</noscript>
-    <script type="module" src="/src/main.tsx"></script>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

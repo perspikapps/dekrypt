@@ -71,6 +71,10 @@
 }
 
 @layer base {
+  /* Hides the page until Alpine has filled it in. */
+  [x-cloak] {
+    display: none;
+  }
   body {
     @apply bg-page font-sans text-body antialiased;
   }
@@ -95,6 +99,9 @@
   }
   .btn-primary {
     @apply border-primary bg-primary text-white hover:bg-primary-hover;
+  }
+  .row {
+    @apply mb-2 flex flex-wrap items-center justify-between gap-2;
   }
   .hint {
     @apply text-sm text-muted;

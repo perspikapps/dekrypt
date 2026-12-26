@@ -31,9 +31,13 @@ npm run build
 npm run preview
 ```
 
+## How it is built
+
+One static page: the markup is in `index.html`, styled with [Tailwind CSS](https://tailwindcss.com), and its behavior is in `src/app.ts`, with [Alpine.js](https://alpinejs.dev). It uses Alpine's CSP build, because the standard one needs `unsafe-eval`, which the page's security policy blocks. That build accepts only simple expressions in the markup, so anything longer belongs in `src/app.ts`.
+
 ## Tests
 
-`npm test` runs the unit tests. When `sops` is on the `PATH`, it also encrypts with each tool and decrypts with the other, on fixed files and on generated YAML. `SOPS_FUZZ=1000 npm test` generates more.
+`npm test` runs the unit tests. When `sops` is on the `PATH`, it also encrypts with each tool and decrypts with the other, on fixed files and on generated YAML. `SOPS_FUZZ=1000 npm test` generates more. When Chrome is installed, or `CHROME_BIN` points to a Chromium, it also builds the page and drives it.
 
 Any file with `.enc` in its name in `test/fixtures` is decrypted with `test/fixtures/keys.txt`, and must contain the text `fixture-secret`. The keys there are public, so never use them for anything else.
 

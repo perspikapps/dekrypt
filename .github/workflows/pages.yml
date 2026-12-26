@@ -37,6 +37,7 @@ jobs:
       - run: npm test
         env:
           REQUIRE_SOPS: 1
+          REQUIRE_CHROME: 1
           SOPS_FUZZ: 300
       # A missing count only hides the number, so it never blocks publishing.
       - name: Count the GitHub stars
