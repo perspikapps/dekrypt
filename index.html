@@ -23,26 +23,17 @@
         <div x-data="app" x-cloak>
             <header class="sticky top-0 z-10 border-b border-line bg-card">
                 <div
-                    class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3"
+                    class="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-6 py-3 md:px-12"
                 >
                     <h1 class="flex items-center gap-2 text-2xl max-sm:text-xl">
                         <img
                             src="/src/assets/logo-mark.svg"
                             alt=""
-                            class="h-8 max-sm:h-7 max-[389px]:hidden"
+                            class="h-8 max-sm:h-7"
                         />
                         <span>de<span class="text-accent">Krypt</span></span>
                     </h1>
-                    <div
-                        class="flex items-center gap-2 max-[359px]:gap-1 sm:gap-3"
-                    >
-                        <span
-                            class="hint tabular-nums"
-                            x-t:title
-                            title="Everything is wiped when this reaches zero. Any activity restarts it."
-                            ><span class="max-sm:sr-only" x-t>Auto-wipe</span>
-                            <span x-text="countdown"></span
-                        ></span>
+                    <div class="flex items-center gap-3">
                         <button
                             type="button"
                             class="btn inline-flex min-w-11 items-center justify-center gap-2 !px-2 sm:!px-3"
@@ -68,14 +59,6 @@
                                 x-show="french"
                             />
                             <span class="max-sm:hidden" x-t>FR</span>
-                        </button>
-                        <button
-                            type="button"
-                            class="btn max-sm:!px-2"
-                            @click="wipe('Everything was wiped.')"
-                            x-t
-                        >
-                            Wipe all
                         </button>
                         <a
                             href="https://github.com/perspikapps/dekrypt"
@@ -114,7 +97,33 @@
                 </div>
             </header>
 
-            <div class="mx-auto max-w-3xl px-4 pb-16">
+            <!-- Sticks right below the header, whose height is 4.25rem and its border. -->
+            <div class="sticky top-17 z-9 border-b border-line bg-page">
+                <div
+                    class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-6 py-2"
+                >
+                    <span
+                        class="hint tabular-nums"
+                        x-t:title
+                        title="Everything is wiped when this reaches zero. Any activity restarts it."
+                        ><span x-t>Auto-wipe</span>
+                        <span
+                            class="font-semibold text-body"
+                            x-text="countdown"
+                        ></span
+                    ></span>
+                    <button
+                        type="button"
+                        class="btn"
+                        @click="wipe('Everything was wiped.')"
+                        x-t
+                    >
+                        Wipe all
+                    </button>
+                </div>
+            </div>
+
+            <div class="mx-auto max-w-3xl px-6 pb-16">
                 <p class="mt-6 max-w-prose" x-t>
                     Create keys, then encrypt and decrypt SOPS, age and GPG
                     secrets in this tab. Nothing is sent, nothing is stored.
