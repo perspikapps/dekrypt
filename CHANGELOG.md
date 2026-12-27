@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.3.0 (2026-12-27)
+
+*Commits from: v1.2.0..HEAD*
+
+### 📂 Unscoped changes
+
+#### Features
+
+- ✨ align the header with the footer, add a wipe status bar (#11)
+
+#### Other changes
+
+- Merge tag 'v1.2.0' into develop
+
 ## 1.2.0 (2026-12-27)
 
 *Commits from: v1.1.0..HEAD*
@@ -50,6 +64,7 @@
 - Merge pull request #5 from perspikapps/claude/alpinejs
 - Replace React with Alpine.js
 - 📦️ add the dev container and the main/develop flow (#7)
+
 
 
 
