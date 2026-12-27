@@ -108,7 +108,8 @@
                         title="Everything is wiped when this reaches zero. Any activity restarts it."
                         ><span x-t>Auto-wipe</span>
                         <span
-                            class="font-semibold text-body"
+                            class="font-semibold"
+                            :class="left > 30000 ? 'text-body' : 'text-danger'"
                             x-text="countdown"
                         ></span
                     ></span>

@@ -487,6 +487,16 @@ describe.skipIf(!browser)('page', { timeout: 30_000 }, () => {
         }
     )
 
+    it('turns the countdown red in the last 30 seconds, until there is activity', async () => {
+        const red = page.locator('.text-danger[x-text=countdown]')
+        await page.clock.runFor(4 * 60_000)
+        expect(await red.count()).toBe(0)
+        await page.clock.runFor(31_000)
+        await expect.poll(() => red.textContent()).toMatch(/^0:(29|30)$/)
+        await page.keyboard.press('Shift')
+        await expect.poll(() => red.count()).toBe(0)
+    })
+
     it('types the places in the footer', async () => {
         const line = page.locator('footer [x-data=typewriter]')
         await page.clock.runFor(1000)
