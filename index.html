@@ -1,434 +1,1088 @@
+<!-- @format -->
+
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="referrer" content="no-referrer" />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="description" content="Create keys, and encrypt and decrypt SOPS, age and GPG secrets, in your browser. Nothing is sent, nothing is stored." />
-    <link rel="icon" type="image/svg+xml" href="/src/assets/logo-mark.svg?inline" />
-    <title>deKrypt</title>
-  </head>
-  <body>
-    <!-- A new tab for every link: leaving this page wipes it. -->
-    <div x-data="app" x-cloak>
-      <header class="sticky top-0 z-10 border-b border-line bg-card">
-        <div class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
-          <h1 class="flex items-center gap-2 text-2xl">
-            <img src="/src/assets/logo-mark.svg" alt="" class="h-8 max-[359px]:hidden" />
-            <span>de<span class="text-accent">Krypt</span></span>
-          </h1>
-          <div class="flex items-center gap-2 sm:gap-3">
-            <span class="hint tabular-nums" title="Everything is wiped when this reaches zero. Any activity restarts it."
-              ><span class="max-sm:sr-only">Auto-wipe </span><span x-text="countdown"></span
-            ></span>
-            <button type="button" class="btn" @click="wipe('Everything was wiped.')">Wipe all</button>
-            <a
-              href="https://github.com/perspikapps/dekrypt"
-              target="_blank" rel="noopener noreferrer"
-              :aria-label="'Source code on GitHub' + (stars ? ', stars: ' + stars : '')"
-              title="Source code on GitHub"
-              class="flex min-h-11 items-center gap-x-2 text-sm font-semibold max-sm:flex-col max-sm:justify-center max-sm:text-xs text-heading hover:text-accent"
-            >
-              <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0 fill-current" aria-hidden="true">
-                <path d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943" />
-              </svg>
-              <template x-if="stars">
-                <span class="flex items-center gap-1">
-                  <svg viewBox="0 0 16 16" class="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current" aria-hidden="true">
-                    <path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z" />
-                  </svg>
-                  <span x-text="stars"></span>
-                </span>
-              </template>
-            </a>
-          </div>
-        </div>
-      </header>
-
-      <div class="mx-auto max-w-3xl px-4 pb-16">
-        <p class="mt-6 max-w-prose">Create keys, then encrypt and decrypt SOPS, age and GPG secrets in this tab. Nothing is sent, nothing is stored.</p>
-        <p role="status" class="hint mt-1 min-h-5" x-text="status"></p>
-        <main @changed="status = ''">
-          <!-- One session at a time. A new id replaces the whole element, and every secret with it. -->
-          <template x-for="id in [sessionId]" :key="id">
-            <div x-data="session" class="mt-4 space-y-8">
-              <fieldset class="grid grid-cols-3 rounded-lg border border-control bg-card p-1">
-                <legend class="sr-only">What do you want to do?</legend>
-                <template x-for="m in ['keys', 'encrypt', 'decrypt']" :key="m">
-                  <label
-                    class="flex min-h-11 cursor-pointer items-center justify-center rounded-md font-semibold capitalize has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
-                  >
-                    <input type="radio" name="mode" class="sr-only" :value="m" x-model="mode" @change="modeChanged()" />
-                    <span x-text="m"></span>
-                  </label>
-                </template>
-              </fieldset>
-
-              <template x-if="mode === 'keys'">
-                <section class="space-y-4">
-                  <h2>Create a key</h2>
-                  <div class="flex flex-wrap gap-4">
-                    <div>
-                      <label for="key-type" class="mb-2 block font-semibold">Type</label>
-                      <select id="key-type" class="field min-h-11 !w-auto text-sm" aria-describedby="kind-hint" x-model="keyType" @change="changed()">
-                        <option value="rsa">RSA</option>
-                        <option value="age">age</option>
-                      </select>
-                    </div>
-                    <template x-if="keyType === 'rsa'">
-                      <div>
-                        <label for="rsa-format" class="mb-2 block font-semibold">Format</label>
-                        <select id="rsa-format" class="field min-h-11 !w-auto text-sm" aria-describedby="kind-hint" x-model="rsaFormat" @change="changed()">
-                          <option value="pem">PEM</option>
-                          <option value="gpg">GPG</option>
-                        </select>
-                      </div>
-                    </template>
-                    <template x-if="keyType === 'age'">
-                      <div>
-                        <label for="age-format" class="mb-2 block font-semibold">Format</label>
-                        <select id="age-format" class="field min-h-11 !w-auto text-sm" aria-describedby="kind-hint" x-model="ageFormat" @change="changed()">
-                          <option value="age">Classic</option>
-                          <option value="pq">Post-quantum</option>
-                        </select>
-                      </div>
-                    </template>
-                    <template x-if="keyType === 'rsa'">
-                      <div>
-                        <label for="rsa-bits" class="mb-2 block font-semibold">Size</label>
-                        <select id="rsa-bits" class="field min-h-11 !w-auto text-sm" x-model="rsaBits" @change="changed()">
-                          <option value="2048">2048 bits</option>
-                          <option value="3072">3072 bits</option>
-                          <option value="4096">4096 bits</option>
-                        </select>
-                      </div>
-                    </template>
-                  </div>
-                  <p id="kind-hint" class="hint" x-text="kinds[kind].hint"></p>
-                  <template x-if="kind === 'gpg'">
-                    <div class="grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label for="gpg-name" class="mb-2 block font-semibold">Name</label>
-                        <input id="gpg-name" type="text" class="field min-h-11" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true" x-model="gpgName" @input="changed()" />
-                      </div>
-                      <div>
-                        <label for="gpg-email" class="mb-2 block font-semibold">Email</label>
-                        <input
-                          id="gpg-email"
-                          type="text"
-                          inputmode="email"
-                          class="field min-h-11"
-                          autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
-                          aria-describedby="gpg-hint"
-                          x-model="gpgEmail"
-                          @input="changed()"
+<html lang="en-GB">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="referrer" content="no-referrer" />
+        <meta name="color-scheme" content="light dark" />
+        <meta
+            name="description"
+            content="Create keys, and encrypt and decrypt SOPS, age and GPG secrets, in your browser. Nothing is sent, nothing is stored."
+        />
+        <link
+            rel="icon"
+            type="image/svg+xml"
+            href="/src/assets/logo-mark.svg?inline"
+        />
+        <title>deKrypt</title>
+    </head>
+    <body>
+        <!-- A new tab for every link: leaving this page wipes it. -->
+        <div x-data="app" x-cloak>
+            <header class="sticky top-0 z-10 border-b border-line bg-card">
+                <div
+                    class="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3"
+                >
+                    <h1 class="flex items-center gap-2 text-2xl max-sm:text-xl">
+                        <img
+                            src="/src/assets/logo-mark.svg"
+                            alt=""
+                            class="h-8 max-sm:h-7 max-[389px]:hidden"
                         />
-                      </div>
-                      <p id="gpg-hint" class="hint sm:col-span-2">Both are written in the public key. To sign Git commits, use the email of your Git account.</p>
-                    </div>
-                  </template>
-                </section>
-              </template>
-
-              <section x-show="mode !== 'keys'">
-                <div class="row">
-                  <label for="input" class="font-semibold" x-text="mode === 'decrypt' ? 'Encrypted file' : 'Text or file to encrypt'"></label>
-                  <button type="button" class="btn" @click="pick('inputPicker')">Load file</button>
-                  <input x-ref="inputPicker" type="file" hidden aria-label="Load the file to process" @change="inputPicked($event)" />
-                </div>
-                <textarea
-                  id="input"
-                  rows="10"
-                  class="field code block resize-y"
-                  autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
-                  :placeholder="inputPlaceholder"
-                  x-model="text"
-                  @input="textChanged()"
-                  @drop="inputDropped($event)"
-                ></textarea>
-                <div class="mt-2 flex flex-wrap items-center gap-3">
-                  <label for="format" class="text-sm font-semibold">Format</label>
-                  <select id="format" class="field min-h-11 !w-auto text-sm" x-model="override" @change="changed()">
-                    <option value="auto" x-text="detectLabel"></option>
-                    <template x-for="(f, id) in formats" :key="id">
-                      <option :value="id" x-text="f.label"></option>
-                    </template>
-                  </select>
-                </div>
-              </section>
-
-              <template x-if="mode === 'decrypt'">
-                <section>
-                  <div class="row">
-                    <label for="keys" class="font-semibold">Private keys</label>
-                    <div class="flex flex-wrap gap-2">
-                      <button type="button" class="btn" :aria-pressed="showKeys" @click="showKeys = !showKeys" x-text="showKeys ? 'Hide' : 'Show'"></button>
-                      <button type="button" class="btn" @click="pick('keysPicker')">Load key file</button>
-                      <input x-ref="keysPicker" type="file" hidden aria-label="Load a private key file" @change="keysPicked($event, 'keys')" />
-                    </div>
-                  </div>
-                  <textarea
-                    id="keys"
-                    rows="3"
-                    class="field code block resize-y"
-                    :class="{ masked: !showKeys }"
-                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
-                    placeholder="AGE-SECRET-KEY-1..."
-                    aria-describedby="keys-hint"
-                    x-model="keys"
-                    @input="changed()"
-                  ></textarea>
-                  <p id="keys-hint" class="hint mt-1">age keys (one per line), RSA keys as PEM, or GPG keys, without a passphrase. You can enter several.</p>
-                </section>
-              </template>
-
-              <template x-if="mode === 'encrypt'">
-                <section>
-                  <div class="row">
-                    <label for="recipients" class="font-semibold">Recipients (public keys)</label>
-                    <div class="flex flex-wrap gap-2">
-                      <button type="button" class="btn" @click="pick('recipientsPicker')">Load key file</button>
-                      <input x-ref="recipientsPicker" type="file" hidden aria-label="Load a public key file" @change="keysPicked($event, 'recipients')" />
-                    </div>
-                  </div>
-                  <textarea
-                    id="recipients"
-                    rows="3"
-                    class="field code block resize-y"
-                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
-                    placeholder="age1..."
-                    aria-describedby="recipients-hint"
-                    :aria-invalid="recipientError !== ''"
-                    x-model="recipients"
-                    @input="recipientsChanged()"
-                  ></textarea>
-                  <p
-                    id="recipients-hint"
-                    class="mt-1 text-sm"
-                    :class="recipientError ? 'text-danger' : 'text-muted'"
-                    x-text="recipientError || 'age, RSA (PEM or ssh-rsa) or GPG keys. Each of them will be able to decrypt the file.'"
-                  ></p>
-                </section>
-              </template>
-
-              <template x-if="mode === 'encrypt' && regexUsed">
-                <section>
-                  <label for="regex" class="mb-2 block font-semibold">encrypted_regex <span class="hint font-normal">(optional)</span></label>
-                  <input
-                    id="regex"
-                    type="text"
-                    class="field code min-h-11"
-                    autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-1p-ignore data-lpignore="true"
-                    placeholder="^(data|stringData)$"
-                    aria-describedby="regex-hint"
-                    :aria-invalid="regexError !== ''"
-                    x-model="regex"
-                    @input="changed()"
-                  />
-                  <p id="regex-hint" class="mt-1 text-sm" :class="regexError ? 'text-danger' : 'text-muted'" x-text="regexError || regexHint"></p>
-                </section>
-              </template>
-
-              <template x-if="mode !== 'keys'">
-                <details class="text-sm">
-                  <summary class="min-h-11 cursor-pointer font-semibold">Which keys work with which files?</summary>
-                  <ul class="list-disc space-y-1 pl-5">
-                    <li><strong>SOPS files</strong> (YAML, JSON, dotenv, binary): age, RSA and GPG keys, alone or together. Any one of the matching private keys opens the file.</li>
-                    <li><strong>age files:</strong> age and RSA keys.</li>
-                    <li><strong>Post-quantum age keys:</strong> SOPS and age files, but never mixed with other kinds of keys.</li>
-                    <li><strong>GPG messages:</strong> GPG keys only.</li>
-                    <li>With the sops command, set SOPS_AGE_KEY_FILE to an age private key file, or SOPS_AGE_SSH_PRIVATE_KEY_FILE to an RSA one. GPG keys come from your GnuPG keyring.</li>
-                  </ul>
-                </details>
-              </template>
-
-              <section aria-live="polite">
-                <button
-                  type="button"
-                  class="btn btn-primary w-full capitalize sm:w-auto sm:px-10"
-                  :disabled="busy"
-                  @click="submit()"
-                  x-text="submitLabel"
-                ></button>
-                <template x-if="error">
-                  <p role="alert" class="mt-4 rounded-md border border-danger px-3 py-2 text-danger" x-text="error"></p>
-                </template>
-                <template x-if="output">
-                  <div class="mt-6">
-                    <div class="row">
-                      <h2 x-text="mode === 'decrypt' ? 'Decrypted content' : 'Encrypted file'"></h2>
-                      <div class="flex flex-wrap gap-2">
-                        <template x-if="mode === 'decrypt' && output.text !== null">
-                          <button type="button" class="btn" :aria-pressed="revealed" @click="revealed = !revealed" x-text="revealed ? 'Hide' : 'Reveal'"></button>
-                        </template>
-                        <template x-if="output.text !== null">
-                          <button type="button" class="btn" x-data="copyButton" @click="copy(output.text)" @blur="state = 'Copy'" x-text="state"></button>
-                        </template>
-                        <button type="button" class="btn" @click="download()">Download</button>
-                      </div>
-                    </div>
-                    <pre
-                      tabindex="0"
-                      :aria-label="mode === 'decrypt' ? 'Decrypted content' : 'Encrypted file'"
-                      class="field code max-h-[32rem] overflow-auto"
-                      x-text="preview"
-                    ></pre>
-                    <template x-if="mode === 'decrypt'">
-                      <p class="hint mt-1">The integrity check passed. The clipboard and downloaded files are outside this page's control: clear them yourself.</p>
-                    </template>
-                  </div>
-                </template>
-              </section>
-
-              <template x-if="mode === 'keys' && files.length">
-                <section class="space-y-6">
-                  <template x-for="file in files" :key="file.text">
-                    <div x-data="{ shown: false }">
-                      <div class="row">
-                        <h2 x-text="file.label"></h2>
-                        <div class="flex flex-wrap gap-2">
-                          <template x-if="file.secret">
-                            <button
-                              type="button"
-                              class="btn"
-                              :aria-pressed="shown"
-                              :aria-label="shown ? 'Hide private key' : 'Reveal private key'"
-                              @click="shown = !shown"
-                              x-text="shown ? 'Hide' : 'Reveal'"
-                            ></button>
-                          </template>
-                          <button
+                        <span>de<span class="text-accent">Krypt</span></span>
+                    </h1>
+                    <div
+                        class="flex items-center gap-2 max-[359px]:gap-1 sm:gap-3"
+                    >
+                        <span
+                            class="hint tabular-nums"
+                            x-t:title
+                            title="Everything is wiped when this reaches zero. Any activity restarts it."
+                            ><span class="max-sm:sr-only" x-t>Auto-wipe</span>
+                            <span x-text="countdown"></span
+                        ></span>
+                        <button
                             type="button"
-                            class="btn"
-                            x-data="copyButton"
-                            :aria-label="state === 'Copy' ? 'Copy ' + file.name : null"
-                            @click="copy(file.text)"
-                            @blur="state = 'Copy'"
-                            x-text="state"
-                          ></button>
-                          <button type="button" class="btn" :aria-label="'Download ' + file.name" @click="downloadKey(file)">Download</button>
-                        </div>
-                      </div>
-                      <pre
-                        tabindex="0"
-                        :aria-label="file.label"
-                        class="field code max-h-[32rem] overflow-auto"
-                        x-text="file.secret && !shown ? '••••••••••••' : file.text"
-                      ></pre>
+                            class="btn inline-flex min-w-11 items-center justify-center gap-2 !px-2 sm:!px-3"
+                            x-t:lang
+                            lang="fr-FR"
+                            x-t:aria-label
+                            aria-label="FR, version française"
+                            x-t:title
+                            title="FR, version française"
+                            @click="switchLanguage()"
+                        >
+                            <!-- The flag and the letters are those of the other language. Both images stay in the page, so switching requests nothing. -->
+                            <img
+                                src="/src/assets/flag-fr.svg"
+                                alt=""
+                                class="flag"
+                                x-show="!french"
+                            />
+                            <img
+                                src="/src/assets/flag-gb.svg"
+                                alt=""
+                                class="flag"
+                                x-show="french"
+                            />
+                            <span class="max-sm:hidden" x-t>FR</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="btn max-sm:!px-2"
+                            @click="wipe('Everything was wiped.')"
+                            x-t
+                        >
+                            Wipe all
+                        </button>
+                        <a
+                            href="https://github.com/perspikapps/dekrypt"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            :aria-label="$t('Source code on GitHub') + (stars ? $t(', stars: {0}', stars) : '')"
+                            x-t:title
+                            title="Source code on GitHub"
+                            class="flex min-h-11 items-center gap-x-2 text-sm font-semibold max-sm:flex-col max-sm:justify-center max-sm:text-xs text-heading hover:text-accent"
+                        >
+                            <svg
+                                viewBox="0 0 24 24"
+                                class="h-6 w-6 shrink-0 fill-current"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"
+                                />
+                            </svg>
+                            <template x-if="stars">
+                                <span class="flex items-center gap-1">
+                                    <svg
+                                        viewBox="0 0 16 16"
+                                        class="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-current"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"
+                                        />
+                                    </svg>
+                                    <span x-text="stars"></span>
+                                </span>
+                            </template>
+                        </a>
                     </div>
-                  </template>
-                  <p class="text-sm">
-                    Save the private key now: this page forgets it. It has no passphrase, so keep the file somewhere safe. Share only the public key.
-                  </p>
-                </section>
-              </template>
+                </div>
+            </header>
+
+            <div class="mx-auto max-w-3xl px-4 pb-16">
+                <p class="mt-6 max-w-prose" x-t>
+                    Create keys, then encrypt and decrypt SOPS, age and GPG
+                    secrets in this tab. Nothing is sent, nothing is stored.
+                </p>
+                <p
+                    role="status"
+                    class="hint mt-1 min-h-5"
+                    x-text="$t(status)"
+                ></p>
+                <main @changed="status = ''">
+                    <!-- One session at a time. A new id replaces the whole element, and every secret with it. -->
+                    <template x-for="id in [sessionId]" :key="id">
+                        <div x-data="session" class="mt-4 space-y-8">
+                            <fieldset
+                                class="grid grid-cols-3 rounded-lg border border-control bg-card p-1"
+                            >
+                                <legend class="sr-only" x-t>
+                                    What do you want to do?
+                                </legend>
+                                <template
+                                    x-for="m in ['keys', 'encrypt', 'decrypt']"
+                                    :key="m"
+                                >
+                                    <label
+                                        class="flex min-h-11 cursor-pointer items-center justify-center rounded-md font-semibold capitalize has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="mode"
+                                            class="sr-only"
+                                            :value="m"
+                                            x-model="mode"
+                                            @change="modeChanged()"
+                                        />
+                                        <span x-text="$t(m)"></span>
+                                    </label>
+                                </template>
+                            </fieldset>
+
+                            <template x-if="mode === 'keys'">
+                                <section class="space-y-4">
+                                    <h2 x-t>Create a key</h2>
+                                    <div class="flex flex-wrap gap-4">
+                                        <div>
+                                            <label
+                                                for="key-type"
+                                                class="mb-2 block font-semibold"
+                                                x-t
+                                                >Type</label
+                                            >
+                                            <select
+                                                id="key-type"
+                                                class="field min-h-11 !w-auto text-sm"
+                                                aria-describedby="kind-hint"
+                                                x-model="keyType"
+                                                @change="changed()"
+                                            >
+                                                <option value="rsa">RSA</option>
+                                                <option value="age">age</option>
+                                            </select>
+                                        </div>
+                                        <template x-if="keyType === 'rsa'">
+                                            <div>
+                                                <label
+                                                    for="rsa-format"
+                                                    class="mb-2 block font-semibold"
+                                                    x-t
+                                                    >Format</label
+                                                >
+                                                <select
+                                                    id="rsa-format"
+                                                    class="field min-h-11 !w-auto text-sm"
+                                                    aria-describedby="kind-hint"
+                                                    x-model="rsaFormat"
+                                                    @change="changed()"
+                                                >
+                                                    <option value="pem">
+                                                        PEM
+                                                    </option>
+                                                    <option value="gpg">
+                                                        GPG
+                                                    </option>
+                                                </select>
+                                            </div>
+                                        </template>
+                                        <template x-if="keyType === 'age'">
+                                            <div>
+                                                <label
+                                                    for="age-format"
+                                                    class="mb-2 block font-semibold"
+                                                    x-t
+                                                    >Format</label
+                                                >
+                                                <select
+                                                    id="age-format"
+                                                    class="field min-h-11 !w-auto text-sm"
+                                                    aria-describedby="kind-hint"
+                                                    x-model="ageFormat"
+                                                    @change="changed()"
+                                                >
+                                                    <option value="age" x-t>
+                                                        Classic
+                                                    </option>
+                                                    <option value="pq" x-t>
+                                                        Post-quantum
+                                                    </option>
+                                                </select>
+                                            </div>
+                                        </template>
+                                        <template x-if="keyType === 'rsa'">
+                                            <div>
+                                                <label
+                                                    for="rsa-bits"
+                                                    class="mb-2 block font-semibold"
+                                                    x-t
+                                                    >Size</label
+                                                >
+                                                <select
+                                                    id="rsa-bits"
+                                                    class="field min-h-11 !w-auto text-sm"
+                                                    x-model="rsaBits"
+                                                    @change="changed()"
+                                                >
+                                                    <option value="2048">
+                                                        2048 bits
+                                                    </option>
+                                                    <option value="3072">
+                                                        3072 bits
+                                                    </option>
+                                                    <option value="4096">
+                                                        4096 bits
+                                                    </option>
+                                                </select>
+                                            </div>
+                                        </template>
+                                    </div>
+                                    <p
+                                        id="kind-hint"
+                                        class="hint"
+                                        x-text="$t(kinds[kind].hint)"
+                                    ></p>
+                                    <template x-if="kind === 'gpg'">
+                                        <div class="grid gap-4 sm:grid-cols-2">
+                                            <div>
+                                                <label
+                                                    for="gpg-name"
+                                                    class="mb-2 block font-semibold"
+                                                    x-t
+                                                    >Name</label
+                                                >
+                                                <input
+                                                    id="gpg-name"
+                                                    type="text"
+                                                    class="field min-h-11"
+                                                    autocomplete="off"
+                                                    autocorrect="off"
+                                                    autocapitalize="off"
+                                                    spellcheck="false"
+                                                    data-1p-ignore
+                                                    data-lpignore="true"
+                                                    x-model="gpgName"
+                                                    @input="changed()"
+                                                />
+                                            </div>
+                                            <div>
+                                                <label
+                                                    for="gpg-email"
+                                                    class="mb-2 block font-semibold"
+                                                    x-t
+                                                    >Email</label
+                                                >
+                                                <input
+                                                    id="gpg-email"
+                                                    type="text"
+                                                    inputmode="email"
+                                                    class="field min-h-11"
+                                                    autocomplete="off"
+                                                    autocorrect="off"
+                                                    autocapitalize="off"
+                                                    spellcheck="false"
+                                                    data-1p-ignore
+                                                    data-lpignore="true"
+                                                    aria-describedby="gpg-hint"
+                                                    x-model="gpgEmail"
+                                                    @input="changed()"
+                                                />
+                                            </div>
+                                            <p
+                                                id="gpg-hint"
+                                                class="hint sm:col-span-2"
+                                                x-t
+                                            >
+                                                Both are written in the public
+                                                key. To sign Git commits, use
+                                                the email of your Git account.
+                                            </p>
+                                        </div>
+                                    </template>
+                                </section>
+                            </template>
+
+                            <section x-show="mode !== 'keys'">
+                                <div class="row">
+                                    <label
+                                        for="input"
+                                        class="font-semibold"
+                                        x-text="$t(mode === 'decrypt' ? 'Encrypted file' : 'Text or file to encrypt')"
+                                    ></label>
+                                    <button
+                                        type="button"
+                                        class="btn"
+                                        @click="pick('inputPicker')"
+                                        x-t
+                                    >
+                                        Load file
+                                    </button>
+                                    <input
+                                        x-ref="inputPicker"
+                                        type="file"
+                                        hidden
+                                        x-t:aria-label
+                                        aria-label="Load the file to process"
+                                        @change="inputPicked($event)"
+                                    />
+                                </div>
+                                <textarea
+                                    id="input"
+                                    rows="10"
+                                    class="field code block resize-y"
+                                    autocomplete="off"
+                                    autocorrect="off"
+                                    autocapitalize="off"
+                                    spellcheck="false"
+                                    data-1p-ignore
+                                    data-lpignore="true"
+                                    :placeholder="$t(inputPlaceholder)"
+                                    x-model="text"
+                                    @input="textChanged()"
+                                    @drop="inputDropped($event)"
+                                ></textarea>
+                                <div
+                                    class="mt-2 flex flex-wrap items-center gap-3"
+                                >
+                                    <label
+                                        for="format"
+                                        class="text-sm font-semibold"
+                                        x-t
+                                        >Format</label
+                                    >
+                                    <select
+                                        id="format"
+                                        class="field min-h-11 !w-auto text-sm"
+                                        x-model="override"
+                                        @change="changed()"
+                                    >
+                                        <option
+                                            value="auto"
+                                            x-text="$t(detectLabel)"
+                                        ></option>
+                                        <template
+                                            x-for="(f, id) in formats"
+                                            :key="id"
+                                        >
+                                            <option
+                                                :value="id"
+                                                x-text="$t(f.label)"
+                                            ></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </section>
+
+                            <template x-if="mode === 'decrypt'">
+                                <section>
+                                    <div class="row">
+                                        <label
+                                            for="keys"
+                                            class="font-semibold"
+                                            x-t
+                                            >Private keys</label
+                                        >
+                                        <div class="flex flex-wrap gap-2">
+                                            <button
+                                                type="button"
+                                                class="btn"
+                                                :aria-pressed="showKeys"
+                                                @click="showKeys = !showKeys"
+                                                x-text="$t(showKeys ? 'Hide' : 'Show')"
+                                            ></button>
+                                            <button
+                                                type="button"
+                                                class="btn"
+                                                @click="pick('keysPicker')"
+                                                x-t
+                                            >
+                                                Load key file
+                                            </button>
+                                            <input
+                                                x-ref="keysPicker"
+                                                type="file"
+                                                hidden
+                                                x-t:aria-label
+                                                aria-label="Load a private key file"
+                                                @change="keysPicked($event, 'keys')"
+                                            />
+                                        </div>
+                                    </div>
+                                    <textarea
+                                        id="keys"
+                                        rows="3"
+                                        class="field code block resize-y"
+                                        :class="{ masked: !showKeys }"
+                                        autocomplete="off"
+                                        autocorrect="off"
+                                        autocapitalize="off"
+                                        spellcheck="false"
+                                        data-1p-ignore
+                                        data-lpignore="true"
+                                        placeholder="AGE-SECRET-KEY-1..."
+                                        aria-describedby="keys-hint"
+                                        x-model="keys"
+                                        @input="changed()"
+                                    ></textarea>
+                                    <p id="keys-hint" class="hint mt-1" x-t>
+                                        age keys (one per line), RSA keys as
+                                        PEM, or GPG keys, without a passphrase.
+                                        You can enter several.
+                                    </p>
+                                </section>
+                            </template>
+
+                            <template x-if="mode === 'encrypt'">
+                                <section>
+                                    <div class="row">
+                                        <label
+                                            for="recipients"
+                                            class="font-semibold"
+                                            x-t
+                                            >Recipients (public keys)</label
+                                        >
+                                        <div class="flex flex-wrap gap-2">
+                                            <button
+                                                type="button"
+                                                class="btn"
+                                                @click="pick('recipientsPicker')"
+                                                x-t
+                                            >
+                                                Load key file
+                                            </button>
+                                            <input
+                                                x-ref="recipientsPicker"
+                                                type="file"
+                                                hidden
+                                                x-t:aria-label
+                                                aria-label="Load a public key file"
+                                                @change="keysPicked($event, 'recipients')"
+                                            />
+                                        </div>
+                                    </div>
+                                    <textarea
+                                        id="recipients"
+                                        rows="3"
+                                        class="field code block resize-y"
+                                        autocomplete="off"
+                                        autocorrect="off"
+                                        autocapitalize="off"
+                                        spellcheck="false"
+                                        data-1p-ignore
+                                        data-lpignore="true"
+                                        placeholder="age1..."
+                                        aria-describedby="recipients-hint"
+                                        :aria-invalid="recipientError !== ''"
+                                        x-model="recipients"
+                                        @input="recipientsChanged()"
+                                    ></textarea>
+                                    <p
+                                        id="recipients-hint"
+                                        class="mt-1 text-sm"
+                                        :class="recipientError ? 'text-danger' : 'text-muted'"
+                                        x-text="$t(recipientError || 'age, RSA (PEM or ssh-rsa) or GPG keys. Each of them will be able to decrypt the file.')"
+                                    ></p>
+                                </section>
+                            </template>
+
+                            <template x-if="mode === 'encrypt' && regexUsed">
+                                <section>
+                                    <label
+                                        for="regex"
+                                        class="mb-2 block font-semibold"
+                                        >encrypted_regex
+                                        <span class="hint font-normal" x-t
+                                            >(optional)</span
+                                        ></label
+                                    >
+                                    <input
+                                        id="regex"
+                                        type="text"
+                                        class="field code min-h-11"
+                                        autocomplete="off"
+                                        autocorrect="off"
+                                        autocapitalize="off"
+                                        spellcheck="false"
+                                        data-1p-ignore
+                                        data-lpignore="true"
+                                        placeholder="^(data|stringData)$"
+                                        aria-describedby="regex-hint"
+                                        :aria-invalid="regexError !== ''"
+                                        x-model="regex"
+                                        @input="changed()"
+                                    />
+                                    <p
+                                        id="regex-hint"
+                                        class="mt-1 text-sm"
+                                        :class="regexError ? 'text-danger' : 'text-muted'"
+                                        x-text="$t(regexError || regexHint)"
+                                    ></p>
+                                </section>
+                            </template>
+
+                            <template x-if="mode !== 'keys'">
+                                <details class="text-sm">
+                                    <summary
+                                        class="min-h-11 cursor-pointer font-semibold"
+                                        x-t
+                                    >
+                                        Which keys work with which files?
+                                    </summary>
+                                    <ul class="list-disc space-y-1 pl-5">
+                                        <li>
+                                            <strong x-t>SOPS files</strong>
+                                            <span x-t
+                                                >(YAML, JSON, dotenv, binary):
+                                                age, RSA and GPG keys, alone or
+                                                together. Any one of the
+                                                matching private keys opens the
+                                                file.</span
+                                            >
+                                        </li>
+                                        <li>
+                                            <strong x-t>age files:</strong>
+                                            <span x-t>age and RSA keys.</span>
+                                        </li>
+                                        <li>
+                                            <strong x-t
+                                                >Post-quantum age keys:</strong
+                                            >
+                                            <span x-t
+                                                >SOPS and age files, but never
+                                                mixed with other kinds of
+                                                keys.</span
+                                            >
+                                        </li>
+                                        <li>
+                                            <strong x-t>GPG messages:</strong>
+                                            <span x-t>GPG keys only.</span>
+                                        </li>
+                                        <li x-t>
+                                            With the sops command, set
+                                            SOPS_AGE_KEY_FILE to an age private
+                                            key file, or
+                                            SOPS_AGE_SSH_PRIVATE_KEY_FILE to an
+                                            RSA one. GPG keys come from your
+                                            GnuPG keyring.
+                                        </li>
+                                    </ul>
+                                </details>
+                            </template>
+
+                            <section aria-live="polite">
+                                <button
+                                    type="button"
+                                    class="btn btn-primary w-full capitalize sm:w-auto sm:px-10"
+                                    :disabled="busy"
+                                    @click="submit()"
+                                    x-text="$t(submitLabel)"
+                                ></button>
+                                <template x-if="error">
+                                    <p
+                                        role="alert"
+                                        class="mt-4 rounded-md border border-danger px-3 py-2 text-danger"
+                                        x-text="$t(error)"
+                                    ></p>
+                                </template>
+                                <template x-if="output">
+                                    <div class="mt-6">
+                                        <div class="row">
+                                            <h2
+                                                x-text="$t(mode === 'decrypt' ? 'Decrypted content' : 'Encrypted file')"
+                                            ></h2>
+                                            <div class="flex flex-wrap gap-2">
+                                                <template
+                                                    x-if="mode === 'decrypt' && output.text !== null"
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        class="btn"
+                                                        :aria-pressed="revealed"
+                                                        @click="revealed = !revealed"
+                                                        x-text="$t(revealed ? 'Hide' : 'Reveal')"
+                                                    ></button>
+                                                </template>
+                                                <template
+                                                    x-if="output.text !== null"
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        class="btn"
+                                                        x-data="copyButton"
+                                                        @click="copy(output.text)"
+                                                        @blur="state = 'Copy'"
+                                                        x-text="$t(state)"
+                                                    ></button>
+                                                </template>
+                                                <button
+                                                    type="button"
+                                                    class="btn"
+                                                    @click="download()"
+                                                    x-t
+                                                >
+                                                    Download
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <pre
+                                            tabindex="0"
+                                            :aria-label="$t(mode === 'decrypt' ? 'Decrypted content' : 'Encrypted file')"
+                                            class="field code max-h-[32rem] overflow-auto"
+                                            x-text="preview"
+                                        ></pre>
+                                        <template x-if="mode === 'decrypt'">
+                                            <p class="hint mt-1" x-t>
+                                                The integrity check passed. The
+                                                clipboard and downloaded files
+                                                are outside this page's control:
+                                                clear them yourself.
+                                            </p>
+                                        </template>
+                                    </div>
+                                </template>
+                            </section>
+
+                            <template x-if="mode === 'keys' && files.length">
+                                <section class="space-y-6">
+                                    <template
+                                        x-for="file in files"
+                                        :key="file.text"
+                                    >
+                                        <div x-data="{ shown: false }">
+                                            <div class="row">
+                                                <h2
+                                                    x-text="$t(file.label)"
+                                                ></h2>
+                                                <div
+                                                    class="flex flex-wrap gap-2"
+                                                >
+                                                    <template
+                                                        x-if="file.secret"
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            class="btn"
+                                                            :aria-pressed="shown"
+                                                            :aria-label="$t(shown ? 'Hide private key' : 'Reveal private key')"
+                                                            @click="shown = !shown"
+                                                            x-text="$t(shown ? 'Hide' : 'Reveal')"
+                                                        ></button>
+                                                    </template>
+                                                    <button
+                                                        type="button"
+                                                        class="btn"
+                                                        x-data="copyButton"
+                                                        :aria-label="state === 'Copy' ? $t('Copy {0}', file.name) : null"
+                                                        @click="copy(file.text)"
+                                                        @blur="state = 'Copy'"
+                                                        x-text="$t(state)"
+                                                    ></button>
+                                                    <button
+                                                        type="button"
+                                                        class="btn"
+                                                        :aria-label="$t('Download {0}', file.name)"
+                                                        @click="downloadKey(file)"
+                                                        x-t
+                                                    >
+                                                        Download
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <pre
+                                                tabindex="0"
+                                                :aria-label="$t(file.label)"
+                                                class="field code max-h-[32rem] overflow-auto"
+                                                x-text="file.secret && !shown ? '••••••••••••' : file.text"
+                                            ></pre>
+                                        </div>
+                                    </template>
+                                    <p class="text-sm" x-t>
+                                        Save the private key now: this page
+                                        forgets it. It has no passphrase, so
+                                        keep the file somewhere safe. Share only
+                                        the public key.
+                                    </p>
+                                </section>
+                            </template>
+                        </div>
+                    </template>
+                </main>
+
+                <details class="mt-12 border-t border-line pt-4">
+                    <summary class="min-h-11 cursor-pointer font-semibold" x-t>
+                        How this stays local
+                    </summary>
+                    <div class="max-w-prose space-y-3">
+                        <p x-t>
+                            Be certain with real secrets: load this page, go
+                            offline (flight mode works), then enter your key.
+                            Everything still works. Wipe or close the tab before
+                            you reconnect.
+                        </p>
+                        <ul class="list-disc space-y-1 pl-5">
+                            <li x-t>
+                                Encryption runs in this tab, with the official
+                                age library, OpenPGP.js for GPG, and your
+                                browser's own cryptography.
+                            </li>
+                            <li x-t>
+                                The page's security policy blocks all
+                                connections to servers once it has loaded.
+                            </li>
+                            <li x-t>
+                                It has no account, no cookies, no analytics, and
+                                writes nothing to browser storage.
+                            </li>
+                            <li x-t>
+                                Wipe all, leaving the page, or 5 minutes without
+                                activity clears every field.
+                            </li>
+                        </ul>
+                        <p>
+                            <span x-t
+                                >It cannot protect you from a compromised device
+                                or from browser extensions that can read pages.
+                                You also trust whoever publishes this page, so
+                                for the most sensitive keys,</span
+                            >
+                            <a
+                                href="https://github.com/perspikapps/dekrypt"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="font-semibold text-accent underline"
+                                x-t
+                                >build it from source</a
+                            >
+                            <span x-t>and run it yourself.</span>
+                        </p>
+                    </div>
+                </details>
             </div>
-          </template>
-        </main>
 
-        <details class="mt-12 border-t border-line pt-4">
-          <summary class="min-h-11 cursor-pointer font-semibold">How this stays local</summary>
-          <div class="max-w-prose space-y-3">
-            <p>
-              Be certain with real secrets: load this page, go offline (airplane mode works), then enter your key. Everything still works. Wipe or close the tab
-              before you reconnect.
-            </p>
-            <ul class="list-disc space-y-1 pl-5">
-              <li>Encryption runs in this tab, with the official age library, OpenPGP.js for GPG, and your browser's own cryptography.</li>
-              <li>The page's security policy blocks all connections to servers once it has loaded.</li>
-              <li>It has no account, no cookies, no analytics, and writes nothing to browser storage.</li>
-              <li>Wipe all, leaving the page, or 5 minutes without activity clears every field.</li>
-            </ul>
-            <p>
-              It cannot protect you from a compromised device or from browser extensions that can read pages. You also trust whoever publishes this page, so for the
-              most sensitive keys,
-              <a href="https://github.com/perspikapps/dekrypt" target="_blank" rel="noopener noreferrer" class="font-semibold text-accent underline">build it from source</a>
-              and run it yourself.
-            </p>
-          </div>
-        </details>
-      </div>
-
-      <!-- The footer of perspikapps.fr, without its unfinished links and the icons it loads from another server. -->
-      <!--
+            <!-- The footer of perspikapps.fr, without its unfinished links and the icons it loads from another server. -->
+            <!--
         The footer of perspikapps.fr (src/partials/footer.html there). Where that site has no destination yet, links go to
         its matching section, or to its home page. Its icons are copied here: this page loads nothing from another server.
       -->
-      <footer class="bg-[#142f49] text-white antialiased [&_:focus-visible]:outline-white">
-        <div class="mx-auto max-w-[1280px] px-6 pt-14 pb-8 md:px-12">
-          <div class="mb-10 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
-            <div>
-              <img src="/src/assets/logo-mark.svg" alt="" class="mb-3 h-10" />
-              <p class="max-w-[280px] text-sm/[1.55] text-white/60">Pragmatic solutions for platforms and the teams that ship them.</p>
-            </div>
-            <nav aria-label="Platforms">
-              <p class="mb-3.5 text-sm/[1.55] font-semibold tracking-[0.08em] text-white/50 uppercase">Platforms</p>
-              <ul class="space-y-2.5">
-                <li><a href="https://perspikapps.fr/#platforms" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">Taskadabra</a></li>
-                <li><a href="https://perspikapps.fr/#platforms" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">Deskale</a></li>
-                <li><a href="https://perspikapps.fr/#platforms" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">SynoPkgHub</a></li>
-              </ul>
-            </nav>
-            <nav aria-label="Open Source">
-              <p class="mb-3.5 text-sm/[1.55] font-semibold tracking-[0.08em] text-white/50 uppercase">Open Source</p>
-              <ul class="space-y-2.5">
-                <li><a href="https://perspikapps.fr/dekrypt/" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">deKrypt</a></li>
-                <li><a href="https://perspikapps.fr/#open-source" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">klick-deploy</a></li>
-                <li><a href="https://perspikapps.fr/#open-source" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">laravel-envribbon</a></li>
-                <li><a href="https://perspikapps.fr/#open-source" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">php-easy-deployer</a></li>
-              </ul>
-            </nav>
-            <nav aria-label="Company">
-              <p class="mb-3.5 text-sm/[1.55] font-semibold tracking-[0.08em] text-white/50 uppercase">Company</p>
-              <ul class="space-y-2.5">
-                <li><a href="https://perspikapps.fr/#about" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">About</a></li>
-                <li><a href="https://perspikapps.fr/#contact" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">Contact</a></li>
-                <li><a href="https://perspikapps.fr/#" target="_blank" rel="noopener noreferrer" class="text-sm/[1.55] text-white/85 transition-colors hover:text-white">Careers</a></li>
-              </ul>
-            </nav>
-          </div>
-          <div class="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-            <div class="flex flex-wrap items-center gap-3">
-              <a
-                href="https://alaudida.fr" target="_blank" rel="noopener noreferrer" title="Alaudida"
-                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-l-md border-r-[3px] border-white/85 bg-[#0e2033]"
-              >
-                <img src="/src/assets/alaudida-bird-mark.png" alt="Alaudida" class="h-[18px]" />
-              </a>
-              <div class="text-xs leading-relaxed text-white/50">
-                <div>an Alaudida project</div>
-                <div x-data="typewriter">Made with <span class="text-[#e0645c]">❤</span> <span x-text="text"></span><span class="blink-cursor ml-px" aria-hidden="true">|</span></div>
-              </div>
-            </div>
-            <div class="flex gap-2.5">
-              <a href="https://perspikapps.fr/#" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5">
-                <svg viewBox="0 0 24 24" class="h-[15px] w-[15px] fill-[#1f4e79]" aria-hidden="true"><path d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z" /></svg>
-              </a>
-              <a href="https://perspikapps.fr/#" target="_blank" rel="noopener noreferrer" aria-label="X (Twitter)" title="X (Twitter)" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5">
-                <svg viewBox="0 0 24 24" class="h-[15px] w-[15px] fill-[#1f4e79]" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z" /></svg>
-              </a>
-              <a href="https://perspikapps.fr/#" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5">
-                <svg viewBox="0 0 24 24" class="h-[15px] w-[15px] fill-[#1f4e79]" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" /></svg>
-              </a>
-              <a href="https://perspikapps.fr/#" target="_blank" rel="noopener noreferrer" aria-label="YouTube" title="YouTube" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5">
-                <svg viewBox="0 0 24 24" class="h-[15px] w-[15px] fill-[#1f4e79]" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z" /></svg>
-              </a>
-              <a href="https://perspikapps.fr/#" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn" class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5">
-                <svg viewBox="0 0 16 16" class="h-[15px] w-[15px] fill-[#1f4e79]" aria-hidden="true"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z" /></svg>
-              </a>
-            </div>
-          </div>
-          <div class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-xs text-white/60">
-            <a href="https://perspikapps.fr/mentions-legales/" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-white">Mentions légales</a>
-            <a href="https://perspikapps.fr/politique-de-confidentialite/" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-white">Confidentialité</a>
-            <a href="https://perspikapps.fr/politique-cookies/" target="_blank" rel="noopener noreferrer" class="transition-colors hover:text-white">Cookies</a>
-            <span class="text-white/50">© <span x-text="year"></span> Perspikapps</span>
-          </div>
+            <footer
+                class="bg-[#142f49] text-white antialiased [&_:focus-visible]:outline-white"
+            >
+                <div class="mx-auto max-w-[1280px] px-6 pt-14 pb-8 md:px-12">
+                    <div
+                        class="mb-10 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]"
+                    >
+                        <div>
+                            <img
+                                src="/src/assets/logo-mark.svg"
+                                alt=""
+                                class="mb-3 h-10"
+                            />
+                            <p
+                                class="max-w-[280px] text-sm/[1.55] text-white/60"
+                                x-t
+                            >
+                                Pragmatic solutions for platforms and the teams
+                                that ship them.
+                            </p>
+                        </div>
+                        <nav x-t:aria-label aria-label="Platforms">
+                            <p
+                                class="mb-3.5 text-sm/[1.55] font-semibold tracking-[0.08em] text-white/50 uppercase"
+                                x-t
+                            >
+                                Platforms
+                            </p>
+                            <ul class="space-y-2.5">
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#platforms"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >Taskadabra</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#platforms"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >Deskale</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#platforms"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >SynoPkgHub</a
+                                    >
+                                </li>
+                            </ul>
+                        </nav>
+                        <nav aria-label="Open Source">
+                            <p
+                                class="mb-3.5 text-sm/[1.55] font-semibold tracking-[0.08em] text-white/50 uppercase"
+                            >
+                                Open Source
+                            </p>
+                            <ul class="space-y-2.5">
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/dekrypt/"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >deKrypt</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#open-source"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >klick-deploy</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#open-source"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >laravel-envribbon</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#open-source"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >php-easy-deployer</a
+                                    >
+                                </li>
+                            </ul>
+                        </nav>
+                        <nav x-t:aria-label aria-label="Company">
+                            <p
+                                class="mb-3.5 text-sm/[1.55] font-semibold tracking-[0.08em] text-white/50 uppercase"
+                                x-t
+                            >
+                                Company
+                            </p>
+                            <ul class="space-y-2.5">
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#about"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        x-t
+                                        >About</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#contact"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        >Contact</a
+                                    >
+                                </li>
+                                <li>
+                                    <a
+                                        href="https://perspikapps.fr/#"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="text-sm/[1.55] text-white/85 transition-colors hover:text-white"
+                                        x-t
+                                        >Careers</a
+                                    >
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5"
+                    >
+                        <div class="flex flex-wrap items-center gap-3">
+                            <a
+                                href="https://alaudida.fr"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                title="Alaudida"
+                                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-l-md border-r-[3px] border-white/85 bg-[#0e2033]"
+                            >
+                                <img
+                                    src="/src/assets/alaudida-bird-mark.png"
+                                    alt="Alaudida"
+                                    class="h-[18px]"
+                                />
+                            </a>
+                            <div class="text-xs leading-relaxed text-white/50">
+                                <div x-t>an Alaudida project</div>
+                                <div x-data="typewriter">
+                                    <span x-t>Made with</span>
+                                    <span class="text-[#e0645c]">❤</span>
+                                    <span x-text="text"></span
+                                    ><span
+                                        class="blink-cursor ml-px"
+                                        aria-hidden="true"
+                                        >|</span
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex gap-2.5">
+                            <a
+                                href="https://perspikapps.fr/#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Facebook"
+                                title="Facebook"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    class="h-[15px] w-[15px] fill-[#1f4e79]"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z"
+                                    />
+                                </svg>
+                            </a>
+                            <a
+                                href="https://perspikapps.fr/#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="X (Twitter)"
+                                title="X (Twitter)"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    class="h-[15px] w-[15px] fill-[#1f4e79]"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"
+                                    />
+                                </svg>
+                            </a>
+                            <a
+                                href="https://perspikapps.fr/#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="Instagram"
+                                title="Instagram"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    class="h-[15px] w-[15px] fill-[#1f4e79]"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"
+                                    />
+                                </svg>
+                            </a>
+                            <a
+                                href="https://perspikapps.fr/#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="YouTube"
+                                title="YouTube"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5"
+                            >
+                                <svg
+                                    viewBox="0 0 24 24"
+                                    class="h-[15px] w-[15px] fill-[#1f4e79]"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
+                                    />
+                                </svg>
+                            </a>
+                            <a
+                                href="https://perspikapps.fr/#"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label="LinkedIn"
+                                title="LinkedIn"
+                                class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white transition-transform hover:-translate-y-0.5"
+                            >
+                                <svg
+                                    viewBox="0 0 16 16"
+                                    class="h-[15px] w-[15px] fill-[#1f4e79]"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"
+                                    />
+                                </svg>
+                            </a>
+                        </div>
+                    </div>
+                    <div
+                        class="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-xs text-white/60"
+                    >
+                        <a
+                            href="https://perspikapps.fr/mentions-legales/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="transition-colors hover:text-white"
+                            >Mentions légales</a
+                        >
+                        <a
+                            href="https://perspikapps.fr/politique-de-confidentialite/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="transition-colors hover:text-white"
+                            >Confidentialité</a
+                        >
+                        <a
+                            href="https://perspikapps.fr/politique-cookies/"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="transition-colors hover:text-white"
+                            >Cookies</a
+                        >
+                        <span class="text-white/50"
+                            >© <span x-text="year"></span> Perspikapps</span
+                        >
+                    </div>
+                </div>
+            </footer>
         </div>
-      </footer>
-    </div>
-    <noscript>deKrypt runs entirely in your browser and needs JavaScript.</noscript>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+        <noscript>
+            <p>deKrypt runs entirely in your browser and needs JavaScript.</p>
+            <p lang="fr-FR">
+                deKrypt fonctionne entièrement dans votre navigateur et a besoin
+                de JavaScript.
+            </p>
+        </noscript>
+        <script type="module" src="/src/main.ts"></script>
+    </body>
 </html>
