@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 (2026-12-27)
+
+*Commits from: v1.1.0..HEAD*
+
+### 📂 Unscoped changes
+
+#### Features
+
+- ✨ add French and British English (#10)
+
+#### Other changes
+
+- Merge tag 'v1.1.0' into develop
+
 ## 1.1.0 (2026-12-26)
 
 *Commits from: v1.0.0..HEAD*
@@ -39,5 +53,6 @@
 
 
 
+
 ---
-*Generated on 2026-12-26 by [tomgrv/devcontainer-features](https://github.com/tomgrv/devcontainer-features)*
+*Generated on 2026-12-27 by [tomgrv/devcontainer-features](https://github.com/tomgrv/devcontainer-features)*
