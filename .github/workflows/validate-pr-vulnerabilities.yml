@@ -25,7 +25,7 @@ jobs:
 
       - name: Scan dependencies, IaC and secrets
         # Pinned to a commit: the action's tags are mutable.
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scanners: vuln,misconfig,secret
@@ -46,7 +46,7 @@ jobs:
       - name: Build SARIF report
         # Fork PRs get a read-only token, so the upload cannot run there.
         if: always() && github.event.pull_request.head.repo.full_name == github.repository
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
           # Reuse the databases the scan step downloaded.
           TRIVY_SKIP_DB_UPDATE: true
@@ -64,6 +64,6 @@ jobs:
         if: always() && github.event.pull_request.head.repo.full_name == github.repository
         # Private repos without GitHub Advanced Security reject the upload: the scan step alone decides the job's status.
         continue-on-error: true
-        uses: github/codeql-action/upload-sarif@8498dc4c2b27cdd99baf0f87955b29ebbf30c78d # v4.39.1
+        uses: github/codeql-action/upload-sarif@9b3254085494b55a0f7c4c2b3d2d52cc712ce370 # v4.39.1
         with:
           sarif_file: trivy.sarif
